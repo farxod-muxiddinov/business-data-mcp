@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import functools
 import json
+import math
 import sqlite3
 import time
 from collections import deque
@@ -182,11 +183,17 @@ def build_server(db_path: str | Path, role: Role = "support", *, audit_path: str
 
     @tool(READ, "Find a customer")
     def find_customer(query: str) -> dict[str, Any]:
-        """Find customers by part of their name or email. Contact details are masked unless your
-        role may see them; ask the customer to confirm the last 4 digits of their phone."""
-        if len(query.strip()) < 2:
+        """Find customers by part of their name, or by their exact email address. Contact details are
+        masked unless your role may see them; ask the customer to confirm the last 4 digits of their phone."""
+        query = query.strip().lower()
+        if len(query) < 2:
             raise ToolError("Search needs at least 2 characters.")
-        like = f"%{query.strip().lower()}%"
+        # Escape LIKE wildcards so the agent can't send '%' or '_' patterns.
+        like = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        # Roles that can't see emails only get exact email matches: partial matching on a hidden
+        # column would let an agent rebuild the address one character at a time.
+        email_match = "lower(c.email) LIKE ? ESCAPE '\\'" if see_pii else "lower(c.email) = ?"
+        email_param = like if see_pii else query
         con = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
         con.row_factory = sqlite3.Row
         rows = [dict(r) for r in con.execute(
@@ -196,8 +203,8 @@ def build_server(db_path: str | Path, role: Role = "support", *, audit_path: str
                  WHERE o.customer_id = c.id AND o.status != 'cancelled') AS lifetime_value,
                (SELECT count(*) FROM tickets t WHERE t.customer_id = c.id AND t.status != 'resolved')
                  AS open_tickets
-               FROM customers c WHERE lower(c.name) LIKE ? OR lower(c.email) LIKE ? LIMIT 10""",
-            (like, like))]
+               FROM customers c WHERE lower(c.name) LIKE ? ESCAPE '\\' OR """ + email_match + " LIMIT 10",
+            (like, email_param))]
         con.close()
         if not see_pii:
             for r in rows:
@@ -269,19 +276,36 @@ def build_server(db_path: str | Path, role: Role = "support", *, audit_path: str
             raise ToolError(f"Order {order_id} is {o['status']}; only shipped or delivered orders can be refunded.")
         if len(reason.strip()) < 10:
             raise ToolError("Give a reason of at least 10 characters (it is shown to the approver).")
-        already = sum(r["amount"] for r in _refunds_for(order_id) if r["status"] != "rejected")
-        left = round(o["total"] - already, 2)
+        if not math.isfinite(amount):  # NaN slips past both "<= 0" and "> left"
+            raise ToolError("Amount must be a finite number.")
         amount = round(amount, 2)
-        if amount <= 0 or amount > left:
-            raise ToolError(f"Amount must be between 0.01 and {left:.2f} (order total {o['total']:.2f}, "
-                            f"already requested {already:.2f}).")
         con = writer()
-        with con:
+        con.isolation_level = None  # we manage the transaction ourselves
+        try:
+            # BEGIN IMMEDIATE takes the write lock first, so two concurrent requests can't both see
+            # the same "amount left" and together refund more than the order total.
+            con.execute("BEGIN IMMEDIATE")
+            already = 0.0
+            for (payload,) in con.execute("SELECT payload FROM action_requests "
+                                          "WHERE kind = 'refund' AND status != 'rejected'"):
+                p = json.loads(payload)
+                if p["order_id"] == order_id:
+                    already += p["amount"]
+            left = round(o["total"] - already, 2)
+            if amount <= 0 or amount > left:
+                raise ToolError(f"Amount must be between 0.01 and {left:.2f} (order total {o['total']:.2f}, "
+                                f"already requested {already:.2f}).")
             cur = con.execute(
                 "INSERT INTO action_requests (kind, payload, requested_by, created_at) VALUES ('refund', ?, ?, ?)",
-                (json.dumps({"order_id": order_id, "amount": amount, "reason": reason.strip()}),
+                (json.dumps({"order_id": order_id, "amount": amount, "reason": reason.strip()}, allow_nan=False),
                  f"agent:{role}", clock().isoformat(timespec="seconds")))
-        con.close()
+            con.execute("COMMIT")
+        except BaseException:
+            if con.in_transaction:
+                con.execute("ROLLBACK")
+            raise
+        finally:
+            con.close()
         return {"request_id": cur.lastrowid, "status": "pending_approval", "order_id": order_id, "amount": amount,
                 "message": "Refund request queued. A person must approve it before any money moves.",
                 "row_count": 1}

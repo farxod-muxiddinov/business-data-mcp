@@ -95,7 +95,7 @@
    {
     "name": "find_customer",
     "title": "Find a customer",
-    "description": "Find customers by part of their name or email. Contact details are masked unless your\n        role may see them; ask the customer to confirm the last 4 digits of their phone.",
+    "description": "Find customers by part of their name, or by their exact email address. Contact details are\n        masked unless your role may see them; ask the customer to confirm the last 4 digits of their phone.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -296,7 +296,7 @@
    {
     "name": "find_customer",
     "title": "Find a customer",
-    "description": "Find customers by part of their name or email. Contact details are masked unless your\n        role may see them; ask the customer to confirm the last 4 digits of their phone.",
+    "description": "Find customers by part of their name, or by their exact email address. Contact details are\n        masked unless your role may see them; ask the customer to confirm the last 4 digits of their phone.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -1151,7 +1151,7 @@
        "amount": 147.0,
        "reason": "String Lights 30ft arrived damaged; customer sent photos on ticket #6",
        "requested_by": "agent:support",
-       "created_at": "2026-12-19T02:49:19+00:00"
+       "created_at": "2026-12-19T02:56:49+00:00"
       }
      ],
      "row_count": 1
@@ -1167,7 +1167,7 @@
  "approval_cli": "python -m bizmcp approvals approve 1 --by \"Dana (ops lead)\"",
  "audit": [
   {
-   "ts": "2026-12-19T02:49:18+00:00",
+   "ts": "2026-12-19T02:56:49+00:00",
    "role": "support",
    "tool": "open_tickets",
    "args": {
@@ -1178,7 +1178,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:19+00:00",
+   "ts": "2026-12-19T02:56:49+00:00",
    "role": "support",
    "tool": "get_order",
    "args": {
@@ -1189,7 +1189,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:19+00:00",
+   "ts": "2026-12-19T02:56:49+00:00",
    "role": "support",
    "tool": "find_customer",
    "args": {
@@ -1200,7 +1200,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:19+00:00",
+   "ts": "2026-12-19T02:56:49+00:00",
    "role": "support",
    "tool": "request_refund",
    "args": {
@@ -1210,10 +1210,10 @@
    },
    "outcome": "ok",
    "rows": 1,
-   "ms": 15
+   "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:19+00:00",
+   "ts": "2026-12-19T02:56:49+00:00",
    "role": "support",
    "tool": "request_refund",
    "args": {
@@ -1225,7 +1225,7 @@
    "reason": "Amount must be between 0.01 and 404.35 (order total 551.35, already requested 147.00)."
   },
   {
-   "ts": "2026-12-19T02:49:19+00:00",
+   "ts": "2026-12-19T02:56:49+00:00",
    "role": "support",
    "tool": "update_ticket",
    "args": {
@@ -1235,10 +1235,10 @@
    },
    "outcome": "ok",
    "rows": 1,
-   "ms": 15
+   "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:20+00:00",
+   "ts": "2026-12-19T02:56:50+00:00",
    "role": "analyst",
    "tool": "list_tables",
    "args": {},
@@ -1247,7 +1247,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:20+00:00",
+   "ts": "2026-12-19T02:56:50+00:00",
    "role": "analyst",
    "tool": "sales_summary",
    "args": {
@@ -1260,7 +1260,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:20+00:00",
+   "ts": "2026-12-19T02:56:50+00:00",
    "role": "analyst",
    "tool": "sales_summary",
    "args": {
@@ -1273,7 +1273,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:20+00:00",
+   "ts": "2026-12-19T02:56:50+00:00",
    "role": "analyst",
    "tool": "low_stock",
    "args": {
@@ -1284,7 +1284,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:20+00:00",
+   "ts": "2026-12-19T02:56:50+00:00",
    "role": "analyst",
    "tool": "run_sql",
    "args": {
@@ -1295,7 +1295,7 @@
    "ms": 0
   },
   {
-   "ts": "2026-12-19T02:49:22+00:00",
+   "ts": "2026-12-19T02:56:51+00:00",
    "role": "manager",
    "tool": "run_sql",
    "args": {
@@ -1305,7 +1305,7 @@
    "reason": "Only SELECT queries are allowed (read-only access)."
   },
   {
-   "ts": "2026-12-19T02:49:22+00:00",
+   "ts": "2026-12-19T02:56:51+00:00",
    "role": "manager",
    "tool": "run_sql",
    "args": {
@@ -1315,7 +1315,7 @@
    "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
   },
   {
-   "ts": "2026-12-19T02:49:22+00:00",
+   "ts": "2026-12-19T02:56:51+00:00",
    "role": "manager",
    "tool": "run_sql",
    "args": {
@@ -1325,7 +1325,7 @@
    "reason": "Only one statement per call."
   },
   {
-   "ts": "2026-12-19T02:49:22+00:00",
+   "ts": "2026-12-19T02:56:51+00:00",
    "role": "manager",
    "tool": "run_sql",
    "args": {
@@ -1335,7 +1335,7 @@
    "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
   },
   {
-   "ts": "2026-12-19T02:49:22+00:00",
+   "ts": "2026-12-19T02:56:51+00:00",
    "role": "manager",
    "tool": "run_sql",
    "args": {
@@ -1345,7 +1345,7 @@
    "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
   },
   {
-   "ts": "2026-12-19T02:49:22+00:00",
+   "ts": "2026-12-19T02:56:51+00:00",
    "role": "manager",
    "tool": "run_sql",
    "args": {
@@ -1355,7 +1355,7 @@
    "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
   },
   {
-   "ts": "2026-12-19T02:49:24+00:00",
+   "ts": "2026-12-19T02:56:53+00:00",
    "role": "manager",
    "tool": "run_sql",
    "args": {
@@ -1365,7 +1365,7 @@
    "reason": "Query stopped: it ran longer than 2s."
   },
   {
-   "ts": "2026-12-19T02:49:25+00:00",
+   "ts": "2026-12-19T02:56:54+00:00",
    "role": "manager",
    "tool": "pending_approvals",
    "args": {},

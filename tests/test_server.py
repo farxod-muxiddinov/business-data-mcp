@@ -113,9 +113,25 @@ async def test_sales_summary_matches_raw_sql(db):
 async def test_support_sees_masked_contacts(db):
     result, _ = await call(db, "support", "find_customer", {"query": "a"})
     assert result.is_error  # too short
-    result, _ = await call(db, "support", "find_customer", {"query": "example.com"})
+    name, email = sqlite3.connect(db).execute("SELECT name, email FROM customers WHERE id = 1").fetchone()
+    result, _ = await call(db, "support", "find_customer", {"query": email})  # exact email works
     c = result.structured_content["customers"][0]
+    assert c["name"] == name
     assert c["email"].count("*") == 3 and c["phone"].startswith("***-***-")
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("probe", ["example.com", "@example", "%%", "__"])
+async def test_support_cannot_probe_hidden_emails(db, probe):
+    # Partial email matches (or LIKE wildcards) would reveal hidden addresses character by character.
+    result, _ = await call(db, "support", "find_customer", {"query": probe})
+    assert result.structured_content["row_count"] == 0
+
+
+@pytest.mark.anyio
+async def test_manager_can_search_partial_email(db):
+    result, _ = await call(db, "manager", "find_customer", {"query": "example.com"})
+    assert result.structured_content["row_count"] == 10
 
 
 @pytest.mark.anyio
@@ -133,6 +149,16 @@ async def test_refund_goes_to_approval_queue_and_respects_limits(db):
     decide(db, ok.structured_content["request_id"], approve=True, by="Dana")
     with pytest.raises(ValueError):
         decide(db, ok.structured_content["request_id"], approve=True, by="Dana")  # only once
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("amount", [float("nan"), float("inf"), -5, 0])
+async def test_refund_rejects_non_positive_or_non_finite_amounts(db, amount):
+    oid = sqlite3.connect(db).execute("SELECT id FROM orders WHERE status = 'delivered' LIMIT 1").fetchone()[0]
+    result, _ = await call(db, "support", "request_refund",
+                           {"order_id": oid, "amount": amount, "reason": "Testing amount validation"})
+    assert result.is_error
+    assert sqlite3.connect(db).execute("SELECT count(*) FROM action_requests").fetchone()[0] == 0
 
 
 @pytest.mark.anyio
