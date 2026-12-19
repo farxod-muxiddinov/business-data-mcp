@@ -104,7 +104,7 @@ function renderOverview() {
   $("#tiles").innerHTML = [
     [D.roles.manager.length, "tools, scoped by 3 roles"],
     [`${blocked}/${D.attacks.length}`, "SQL attacks blocked"],
-    ["24", "automated tests"],
+    ["33", "automated tests"],
     ["0", "refunds paid without a human"],
   ].map(([v, l]) => `<div class="tile"><div class="value">${esc(v)}</div><div class="label">${esc(l)}</div></div>`).join("");
   $("#desktop-config").textContent = JSON.stringify({

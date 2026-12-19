@@ -67,7 +67,7 @@
             <li>3 roles: <b>analyst</b>, <b>support</b>, <b>manager</b></li>
             <li>10 tools, 1 resource, 1 prompt template</li>
             <li>Approval CLI for refund requests</li>
-            <li>24 tests: roles, 7 SQL attacks, PII, refund limits, rate limit, audit</li>
+            <li>33 tests: roles, 7 SQL attacks, PII, refund limits, rate limit, audit</li>
           </ul>
           <p class="tiny muted">Everything on this page was recorded from the real server running over stdio, the way Claude Desktop runs it. The agent's lines are scripted; every tool result is real output. The store and its customers are fictional.</p>
         </div>
@@ -126,7 +126,7 @@
           <h2>Run it</h2>
 <pre class="code">pip install -e ".[dev]"
 python -m bizmcp seed                      # demo database
-pytest                                     # 24 tests</pre>
+pytest                                     # 33 tests</pre>
           <h2>Claude Code</h2>
 <pre class="code">claude mcp add business-data -- python -m bizmcp serve --role support</pre>
           <h2>Over HTTP (localhost)</h2>

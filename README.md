@@ -40,7 +40,7 @@ A role's missing tools are not listed to the agent at all.
 ```bash
 python -m venv .venv && .venv/Scripts/pip install -e ".[dev]"    # bin/pip on macOS/Linux
 python -m bizmcp seed                                             # demo database in data/store.db
-pytest                                                            # 24 tests
+pytest                                                            # 33 tests
 
 python -m bizmcp serve --role support                             # stdio
 python -m bizmcp serve --role analyst --http --port 8848          # streamable HTTP on 127.0.0.1
@@ -74,7 +74,7 @@ bizmcp/server.py      tools, roles, rate limit, audit wrapper, approval decision
 bizmcp/safety.py      read-only connection, SQLite authorizer, PII columns, time and row budgets
 bizmcp/audit.py       JSONL audit log with redaction
 bizmcp/db.py          demo store database (fixed seed, fictional data)
-tests/                24 tests through the official MCP client (in memory)
+tests/                33 tests through the official MCP client (in memory)
 demo/record_session.py  starts the server over stdio and records the sessions shown on the demo page
 index.html, app.js    the demo page (renders demo/session.json)
 ```
