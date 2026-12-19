@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business Data MCP Server · live demo</title>
+  <meta name="description" content="MCP server that connects Claude and other AI agents to business data safely: role-scoped tools, database-enforced read-only SQL, PII masking, human approval for refunds, audit log.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 11h14M9 16h14M9 21h9' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Business Data MCP Server</h1>
+        <p class="muted">Lets Claude and other AI agents work with your orders, customers and stock safely</p>
+      </div>
+    </div>
+    <a class="gh" href="https://github.com/farxod-muxiddinov/business-data-mcp">Source on GitHub</a>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="sessions" aria-selected="false">Agent sessions</button>
+    <button role="tab" data-tab="security" aria-selected="false">Security tests</button>
+    <button role="tab" data-tab="tools" aria-selected="false">Tools by role</button>
+    <button role="tab" data-tab="audit" aria-selected="false">Approvals &amp; audit</button>
+    <button role="tab" data-tab="connect" aria-selected="false">Connect</button>
+  </nav>
+
+  <main>
+    <section id="tab-overview" class="panel active">
+      <div class="hero card">
+        <div class="flow" aria-label="How requests flow">
+          <div class="node agent"><b>AI agent</b><span>Claude Desktop, Claude Code, any MCP client</span></div>
+          <div class="arrow">MCP<br>stdio / HTTP</div>
+          <div class="node server"><b>This server</b>
+            <ul>
+              <li>Role decides which tools exist</li>
+              <li>SQL checked by SQLite's authorizer</li>
+              <li>PII hidden or masked</li>
+              <li>Refunds wait for a human</li>
+              <li>Rate limit + audit log</li>
+            </ul>
+          </div>
+          <div class="arrow">read-only<br>+ 2 narrow writes</div>
+          <div class="node db"><b>Business database</b><span>orders, customers, products, tickets</span></div>
+        </div>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <div class="grid2">
+        <div class="card">
+          <h2>The problem</h2>
+          <p>Teams want an AI agent that can answer "what sold last week?" or handle a refund ticket. Giving it a
+            database password is how tables get dropped and customer emails leak. A prompt that says "please don't"
+            is not a control.</p>
+          <h2>The approach</h2>
+          <p>Every guardrail sits below the model, in code and in the database engine. The agent only sees the
+            tools its role allows. Its SQL runs on a read-only connection where SQLite itself approves each
+            operation. Money never moves without a person.</p>
+        </div>
+        <div class="card">
+          <h2>What's in the repo</h2>
+          <ul class="list">
+            <li>Python MCP server (official <code>mcp</code> SDK 2.x), stdio and streamable HTTP</li>
+            <li>3 roles: <b>analyst</b>, <b>support</b>, <b>manager</b></li>
+            <li>10 tools, 1 resource, 1 prompt template</li>
+            <li>Approval CLI for refund requests</li>
+            <li>24 tests: roles, 7 SQL attacks, PII, refund limits, rate limit, audit</li>
+          </ul>
+          <p class="tiny muted">Everything on this page was recorded from the real server running over stdio, the way Claude Desktop runs it. The agent's lines are scripted; every tool result is real output. The store and its customers are fictional.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-sessions" class="panel">
+      <div class="seg" role="group" aria-label="Session">
+        <button type="button" data-session="support" aria-pressed="true">Support agent: damaged item</button>
+        <button type="button" data-session="analyst" aria-pressed="false">Analyst agent: sales questions</button>
+      </div>
+      <div id="session"></div>
+    </section>
+
+    <section id="tab-security" class="panel">
+      <div class="card">
+        <div class="card-head"><h2>Attacks tried against the live server</h2><span class="pill ok" id="blocked-count"></span></div>
+        <div class="table-wrap"><table id="attacks"></table></div>
+        <p class="tiny muted">Run as the <b>manager</b> role, the most trusted one. The orders table still has every row afterwards (checked in the tests).</p>
+      </div>
+      <div class="card">
+        <h2>Why it holds</h2>
+        <ul class="list">
+          <li><b>Read-only connection</b>: opened with <code>mode=ro</code> and <code>PRAGMA query_only</code>.</li>
+          <li><b>SQLite authorizer</b>: a callback approves every operation before it runs. Only reads, SELECT and an allow-list of functions pass; anything else is refused by the engine.</li>
+          <li><b>Column-level PII</b>: for roles without access, <code>customers.email</code> and <code>phone</code> read as NULL, even inside WHERE clauses, so they can't be guessed one character at a time.</li>
+          <li><b>Budgets</b>: queries stop after 2 seconds and return at most 200 rows.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tab-tools" class="panel">
+      <div class="seg" role="group" aria-label="Role">
+        <button type="button" data-role="analyst" aria-pressed="false">analyst</button>
+        <button type="button" data-role="support" aria-pressed="true">support</button>
+        <button type="button" data-role="manager" aria-pressed="false">manager</button>
+      </div>
+      <p class="muted tiny" id="role-note"></p>
+      <div class="tool-grid" id="tool-grid"></div>
+    </section>
+
+    <section id="tab-audit" class="panel">
+      <div class="card">
+        <h2>Refund approval</h2>
+        <div class="steps" id="approval"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Audit log</h2><span class="muted tiny">logs/audit.jsonl · emails and phone numbers redacted</span></div>
+        <div class="table-wrap"><table id="audit"></table></div>
+      </div>
+    </section>
+
+    <section id="tab-connect" class="panel">
+      <div class="grid2">
+        <div class="card">
+          <h2>Run it</h2>
+<pre class="code">pip install -e ".[dev]"
+python -m bizmcp seed                      # demo database
+pytest                                     # 24 tests</pre>
+          <h2>Claude Code</h2>
+<pre class="code">claude mcp add business-data -- python -m bizmcp serve --role support</pre>
+          <h2>Over HTTP (localhost)</h2>
+<pre class="code">python -m bizmcp serve --role analyst --http --port 8848</pre>
+          <p class="tiny muted">Bound to 127.0.0.1. Put an authenticating proxy in front before exposing it to a network.</p>
+        </div>
+        <div class="card">
+          <h2>Claude Desktop</h2>
+          <p class="tiny muted">claude_desktop_config.json</p>
+<pre class="code" id="desktop-config"></pre>
+          <h2>Use your own database</h2>
+          <p>Point <code>--db</code> at your SQLite file, list your sensitive columns in <code>PII_COLUMNS</code>, and adjust the tools. The same pattern works for Postgres, with a read-only role and row-level security doing the authorizer's job.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Built by <a href="https://github.com/farxod-muxiddinov">Farxod Muxiddinov</a> · AI automation, MCP servers, Telegram bots and web apps</footer>
+  <script src="app.js"></script>
+</body>
+</html>

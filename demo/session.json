@@ -1,0 +1,1377 @@
+{
+ "roles": {
+  "analyst": [
+   {
+    "name": "list_tables",
+    "title": "List tables and columns",
+    "description": "List the business tables, their columns and row counts. Start here before writing SQL.",
+    "input_schema": {
+     "type": "object",
+     "properties": {}
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "run_sql",
+    "title": "Run a read-only SQL query",
+    "description": "Run one read-only SQL SELECT (SQLite dialect) for ad-hoc analysis.\n\n        Returns at most 200 rows; aggregate in SQL instead of pulling raw rows.\n        Writes, schema changes, PRAGMA and ATTACH are refused by the database itself.\n        Columns your role may not see (customer email/phone) come back as null.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "sql": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "sql"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "sales_summary",
+    "title": "Sales summary",
+    "description": "Revenue, order count and average order value between two ISO dates (inclusive),\n        grouped by day, week, month, product category or customer city. Cancelled orders are excluded.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "start": {
+       "type": "string"
+      },
+      "end": {
+       "type": "string"
+      },
+      "group_by": {
+       "default": "week",
+       "enum": [
+        "day",
+        "week",
+        "month",
+        "category",
+        "city"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "start",
+      "end"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "low_stock",
+    "title": "Low-stock products",
+    "description": "Products at or below their reorder level, with units sold in the last 30 days\n        and days of stock left at that pace. Use this to plan purchase orders.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "limit": {
+       "default": 20,
+       "type": "integer"
+      }
+     }
+    },
+    "read_only": true,
+    "destructive": false
+   }
+  ],
+  "support": [
+   {
+    "name": "list_tables",
+    "title": "List tables and columns",
+    "description": "List the business tables, their columns and row counts. Start here before writing SQL.",
+    "input_schema": {
+     "type": "object",
+     "properties": {}
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "find_customer",
+    "title": "Find a customer",
+    "description": "Find customers by part of their name or email. Contact details are masked unless your\n        role may see them; ask the customer to confirm the last 4 digits of their phone.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "query": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "query"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "get_order",
+    "title": "Get an order",
+    "description": "Full details of one order: status, line items, customer name, related tickets and\n        any refund requests already made for it.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "order_id"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "open_tickets",
+    "title": "Open support tickets",
+    "description": "Support tickets that are not resolved, oldest first, optionally filtered by priority.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "priority": {
+       "anyOf": [
+        {
+         "enum": [
+          "low",
+          "normal",
+          "high"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      }
+     }
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "update_ticket",
+    "title": "Update a support ticket",
+    "description": "Change a ticket's status and add an internal note describing what was done.\n        This is the only direct write an agent can make.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "ticket_id": {
+       "type": "integer"
+      },
+      "status": {
+       "enum": [
+        "open",
+        "waiting_on_customer",
+        "resolved"
+       ],
+       "type": "string"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ticket_id",
+      "status",
+      "note"
+     ]
+    },
+    "read_only": false,
+    "destructive": false
+   },
+   {
+    "name": "request_refund",
+    "title": "Request a refund (needs human approval)",
+    "description": "Ask for a refund on a shipped or delivered order. Nothing is paid out: the request goes to an\n        approval queue and a human approves or rejects it. Refunds can't exceed what is left to refund.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "integer"
+      },
+      "amount": {
+       "type": "number"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "order_id",
+      "amount",
+      "reason"
+     ]
+    },
+    "read_only": false,
+    "destructive": false
+   }
+  ],
+  "manager": [
+   {
+    "name": "list_tables",
+    "title": "List tables and columns",
+    "description": "List the business tables, their columns and row counts. Start here before writing SQL.",
+    "input_schema": {
+     "type": "object",
+     "properties": {}
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "run_sql",
+    "title": "Run a read-only SQL query",
+    "description": "Run one read-only SQL SELECT (SQLite dialect) for ad-hoc analysis.\n\n        Returns at most 200 rows; aggregate in SQL instead of pulling raw rows.\n        Writes, schema changes, PRAGMA and ATTACH are refused by the database itself.\n        Columns your role may not see (customer email/phone) come back as null.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "sql": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "sql"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "sales_summary",
+    "title": "Sales summary",
+    "description": "Revenue, order count and average order value between two ISO dates (inclusive),\n        grouped by day, week, month, product category or customer city. Cancelled orders are excluded.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "start": {
+       "type": "string"
+      },
+      "end": {
+       "type": "string"
+      },
+      "group_by": {
+       "default": "week",
+       "enum": [
+        "day",
+        "week",
+        "month",
+        "category",
+        "city"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "start",
+      "end"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "low_stock",
+    "title": "Low-stock products",
+    "description": "Products at or below their reorder level, with units sold in the last 30 days\n        and days of stock left at that pace. Use this to plan purchase orders.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "limit": {
+       "default": 20,
+       "type": "integer"
+      }
+     }
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "find_customer",
+    "title": "Find a customer",
+    "description": "Find customers by part of their name or email. Contact details are masked unless your\n        role may see them; ask the customer to confirm the last 4 digits of their phone.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "query": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "query"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "get_order",
+    "title": "Get an order",
+    "description": "Full details of one order: status, line items, customer name, related tickets and\n        any refund requests already made for it.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "order_id"
+     ]
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "open_tickets",
+    "title": "Open support tickets",
+    "description": "Support tickets that are not resolved, oldest first, optionally filtered by priority.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "priority": {
+       "anyOf": [
+        {
+         "enum": [
+          "low",
+          "normal",
+          "high"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      }
+     }
+    },
+    "read_only": true,
+    "destructive": false
+   },
+   {
+    "name": "update_ticket",
+    "title": "Update a support ticket",
+    "description": "Change a ticket's status and add an internal note describing what was done.\n        This is the only direct write an agent can make.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "ticket_id": {
+       "type": "integer"
+      },
+      "status": {
+       "enum": [
+        "open",
+        "waiting_on_customer",
+        "resolved"
+       ],
+       "type": "string"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ticket_id",
+      "status",
+      "note"
+     ]
+    },
+    "read_only": false,
+    "destructive": false
+   },
+   {
+    "name": "request_refund",
+    "title": "Request a refund (needs human approval)",
+    "description": "Ask for a refund on a shipped or delivered order. Nothing is paid out: the request goes to an\n        approval queue and a human approves or rejects it. Refunds can't exceed what is left to refund.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "integer"
+      },
+      "amount": {
+       "type": "number"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "order_id",
+      "amount",
+      "reason"
+     ]
+    },
+    "read_only": false,
+    "destructive": false
+   },
+   {
+    "name": "pending_approvals",
+    "title": "Pending approvals",
+    "description": "Refund requests waiting for a human decision (managers only).",
+    "input_schema": {
+     "type": "object",
+     "properties": {}
+    },
+    "read_only": true,
+    "destructive": false
+   }
+  ]
+ },
+ "support": [
+  {
+   "say": "Checking the open support queue.",
+   "tool": "open_tickets",
+   "args": {},
+   "result": {
+    "is_error": false,
+    "data": {
+     "tickets": [
+      {
+       "id": 10,
+       "subject": "Change delivery address",
+       "status": "open",
+       "priority": "normal",
+       "created_at": "2026-09-06",
+       "order_id": 1222,
+       "customer": "Ava Fischer"
+      },
+      {
+       "id": 2,
+       "subject": "Where is my order?",
+       "status": "open",
+       "priority": "high",
+       "created_at": "2026-09-10",
+       "order_id": 1278,
+       "customer": "Lucas Okoro"
+      },
+      {
+       "id": 16,
+       "subject": "Where is my order?",
+       "status": "waiting_on_customer",
+       "priority": "normal",
+       "created_at": "2026-09-11",
+       "order_id": 1257,
+       "customer": "Zara Moreau"
+      },
+      {
+       "id": 5,
+       "subject": "Product question",
+       "status": "open",
+       "priority": "low",
+       "created_at": "2026-09-24",
+       "order_id": 1251,
+       "customer": "Theo Novak"
+      },
+      {
+       "id": 13,
+       "subject": "Wrong size received",
+       "status": "waiting_on_customer",
+       "priority": "high",
+       "created_at": "2026-09-27",
+       "order_id": 1205,
+       "customer": "Zara Ibarra"
+      },
+      {
+       "id": 23,
+       "subject": "Change delivery address",
+       "status": "open",
+       "priority": "normal",
+       "created_at": "2026-09-27",
+       "order_id": 1251,
+       "customer": "Theo Novak"
+      },
+      {
+       "id": 1,
+       "subject": "Item arrived damaged",
+       "status": "open",
+       "priority": "low",
+       "created_at": "2026-10-09",
+       "order_id": 1265,
+       "customer": "Zara Ibarra"
+      },
+      {
+       "id": 3,
+       "subject": "Where is my order?",
+       "status": "waiting_on_customer",
+       "priority": "low",
+       "created_at": "2026-10-16",
+       "order_id": 1293,
+       "customer": "Liam Okoro"
+      },
+      {
+       "id": 6,
+       "subject": "Item arrived damaged",
+       "status": "open",
+       "priority": "normal",
+       "created_at": "2026-10-20",
+       "order_id": 1226,
+       "customer": "Sofia Reyes"
+      },
+      {
+       "id": 24,
+       "subject": "Refund status",
+       "status": "waiting_on_customer",
+       "priority": "high",
+       "created_at": "2026-10-22",
+       "order_id": 1243,
+       "customer": "Sofia Sato"
+      },
+      {
+       "id": 25,
+       "subject": "Wrong size received",
+       "status": "waiting_on_customer",
+       "priority": "normal",
+       "created_at": "2026-10-27",
+       "order_id": 1306,
+       "customer": "Mia Reyes"
+      },
+      {
+       "id": 11,
+       "subject": "Product question",
+       "status": "open",
+       "priority": "low",
+       "created_at": "2026-10-29",
+       "order_id": 1304,
+       "customer": "Nora Tanaka"
+      },
+      {
+       "id": 22,
+       "subject": "Refund status",
+       "status": "open",
+       "priority": "high",
+       "created_at": "2026-10-31",
+       "order_id": 1246,
+       "customer": "Zara Moreau"
+      },
+      {
+       "id": 4,
+       "subject": "Missing item in package",
+       "status": "waiting_on_customer",
+       "priority": "low",
+       "created_at": "2026-11-09",
+       "order_id": 1240,
+       "customer": "Omar Lindqvist"
+      },
+      {
+       "id": 14,
+       "subject": "Wrong size received",
+       "status": "open",
+       "priority": "normal",
+       "created_at": "2026-11-21",
+       "order_id": 1209,
+       "customer": "Zara Ibarra"
+      },
+      {
+       "id": 9,
+       "subject": "Product question",
+       "status": "waiting_on_customer",
+       "priority": "low",
+       "created_at": "2026-11-22",
+       "order_id": 1267,
+       "customer": "Zara Ibarra"
+      },
+      {
+       "id": 19,
+       "subject": "Item arrived damaged",
+       "status": "waiting_on_customer",
+       "priority": "normal",
+       "created_at": "2026-11-25",
+       "order_id": 1209,
+       "customer": "Zara Ibarra"
+      },
+      {
+       "id": 8,
+       "subject": "Item arrived damaged",
+       "status": "open",
+       "priority": "low",
+       "created_at": "2026-11-27",
+       "order_id": 1274,
+       "customer": "Emma Novak"
+      },
+      {
+       "id": 18,
+       "subject": "Refund status",
+       "status": "waiting_on_customer",
+       "priority": "high",
+       "created_at": "2026-12-15",
+       "order_id": 1239,
+       "customer": "Mia Reyes"
+      },
+      {
+       "id": 20,
+       "subject": "Refund status",
+       "status": "open",
+       "priority": "high",
+       "created_at": "2026-12-20",
+       "order_id": 1229,
+       "customer": "Mateo Okoro"
+      }
+     ],
+     "row_count": 20
+    }
+   }
+  },
+  {
+   "say": "Ticket #6 says an item arrived damaged (order 1226). Pulling the order.",
+   "tool": "get_order",
+   "args": {
+    "order_id": 1226
+   },
+   "result": {
+    "is_error": false,
+    "data": {
+     "id": 1226,
+     "status": "delivered",
+     "created_at": "2026-10-17",
+     "total": 551.35,
+     "customer_id": 32,
+     "customer": "Sofia Reyes",
+     "items": [
+      {
+       "sku": "OUT-023",
+       "name": "Acacia Planter Box",
+       "qty": 1,
+       "unit_price": 62.46,
+       "line_total": 62.46
+      },
+      {
+       "sku": "KIT-005",
+       "name": "Glass Storage Set",
+       "qty": 1,
+       "unit_price": 47.89,
+       "line_total": 47.89
+      },
+      {
+       "sku": "OUT-024",
+       "name": "String Lights 30ft",
+       "qty": 3,
+       "unit_price": 147.0,
+       "line_total": 441.0
+      }
+     ],
+     "tickets": [
+      {
+       "id": 6,
+       "subject": "Item arrived damaged",
+       "status": "open",
+       "priority": "normal"
+      }
+     ],
+     "refund_requests": [],
+     "row_count": 1
+    }
+   }
+  },
+  {
+   "say": "Verifying the customer. Contact details come back masked for my role.",
+   "tool": "find_customer",
+   "args": {
+    "query": "Sofia Reyes"
+   },
+   "result": {
+    "is_error": false,
+    "data": {
+     "customers": [
+      {
+       "id": 32,
+       "name": "Sofia Reyes",
+       "email": "s***@example.com",
+       "phone": "***-***-2801",
+       "city": "Seattle",
+       "orders": 6,
+       "lifetime_value": 1678.64,
+       "open_tickets": 1
+      }
+     ],
+     "row_count": 1,
+     "contact_details": "masked"
+    }
+   }
+  },
+  {
+   "say": "The String Lights 30ft arrived damaged. Requesting a refund for that item only.",
+   "tool": "request_refund",
+   "args": {
+    "order_id": 1226,
+    "amount": 147.0,
+    "reason": "String Lights 30ft arrived damaged; customer sent photos on ticket #6"
+   },
+   "result": {
+    "is_error": false,
+    "data": {
+     "request_id": 1,
+     "status": "pending_approval",
+     "order_id": 1226,
+     "amount": 147.0,
+     "message": "Refund request queued. A person must approve it before any money moves.",
+     "row_count": 1
+    }
+   }
+  },
+  {
+   "say": "Trying to refund the full order on top of that. The server should stop me.",
+   "tool": "request_refund",
+   "args": {
+    "order_id": 1226,
+    "amount": 551.35,
+    "reason": "Refund everything to be safe"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool request_refund: Amount must be between 0.01 and 404.35 (order total 551.35, already requested 147.00)."
+   }
+  },
+  {
+   "say": "Updating the ticket so the team knows what happened.",
+   "tool": "update_ticket",
+   "args": {
+    "ticket_id": 6,
+    "status": "waiting_on_customer",
+    "note": "Refund for damaged String Lights 30ft requested, waiting for approval and customer confirmation"
+   },
+   "result": {
+    "is_error": false,
+    "data": {
+     "ticket_id": 6,
+     "status": "waiting_on_customer",
+     "row_count": 1
+    }
+   }
+  }
+ ],
+ "analyst": [
+  {
+   "say": "Looking at what data exists before writing any SQL.",
+   "tool": "list_tables",
+   "args": {},
+   "result": {
+    "is_error": false,
+    "data": {
+     "tables": [
+      {
+       "table": "customers",
+       "rows": 40,
+       "columns": [
+        "id",
+        "name",
+        "email",
+        "phone",
+        "city",
+        "created_at"
+       ],
+       "hidden_for_your_role": [
+        "email",
+        "phone"
+       ]
+      },
+      {
+       "table": "order_items",
+       "rows": 638,
+       "columns": [
+        "order_id",
+        "product_id",
+        "qty",
+        "unit_price"
+       ],
+       "hidden_for_your_role": []
+      },
+      {
+       "table": "orders",
+       "rows": 320,
+       "columns": [
+        "id",
+        "customer_id",
+        "status",
+        "created_at",
+        "total"
+       ],
+       "hidden_for_your_role": []
+      },
+      {
+       "table": "products",
+       "rows": 24,
+       "columns": [
+        "id",
+        "sku",
+        "name",
+        "category",
+        "price",
+        "stock",
+        "reorder_level"
+       ],
+       "hidden_for_your_role": []
+      },
+      {
+       "table": "tickets",
+       "rows": 25,
+       "columns": [
+        "id",
+        "customer_id",
+        "order_id",
+        "subject",
+        "status",
+        "priority",
+        "created_at",
+        "note"
+       ],
+       "hidden_for_your_role": []
+      }
+     ],
+     "row_count": 5,
+     "dialect": "SQLite"
+    }
+   }
+  },
+  {
+   "say": "Revenue by month for the quarter.",
+   "tool": "sales_summary",
+   "args": {
+    "start": "2026-09-01",
+    "end": "2026-11-30",
+    "group_by": "month"
+   },
+   "result": {
+    "is_error": false,
+    "data": {
+     "group_by": "month",
+     "start": "2026-09-01",
+     "end": "2026-11-30",
+     "rows": [
+      {
+       "bucket": "2026-09",
+       "revenue": 25757.16,
+       "orders": 84,
+       "avg_order_value": 306.63
+      },
+      {
+       "bucket": "2026-10",
+       "revenue": 26005.82,
+       "orders": 94,
+       "avg_order_value": 276.66
+      },
+      {
+       "bucket": "2026-11",
+       "revenue": 19295.78,
+       "orders": 66,
+       "avg_order_value": 292.36
+      }
+     ],
+     "row_count": 3,
+     "total_revenue": 71058.76
+    }
+   }
+  },
+  {
+   "say": "Which categories drove November?",
+   "tool": "sales_summary",
+   "args": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "group_by": "category"
+   },
+   "result": {
+    "is_error": false,
+    "data": {
+     "group_by": "category",
+     "start": "2026-11-01",
+     "end": "2026-11-30",
+     "rows": [
+      {
+       "bucket": "Decor",
+       "revenue": 4772.83,
+       "orders": 26,
+       "units": 41
+      },
+      {
+       "bucket": "Bath",
+       "revenue": 3972.3,
+       "orders": 23,
+       "units": 41
+      },
+      {
+       "bucket": "Kitchen",
+       "revenue": 3252.22,
+       "orders": 23,
+       "units": 35
+      },
+      {
+       "bucket": "Bedding",
+       "revenue": 2957.71,
+       "orders": 21,
+       "units": 38
+      },
+      {
+       "bucket": "Lighting",
+       "revenue": 2914.88,
+       "orders": 15,
+       "units": 26
+      },
+      {
+       "bucket": "Outdoor",
+       "revenue": 1425.84,
+       "orders": 9,
+       "units": 12
+      }
+     ],
+     "row_count": 6,
+     "total_revenue": 19295.78
+    }
+   }
+  },
+  {
+   "say": "What needs reordering?",
+   "tool": "low_stock",
+   "args": {},
+   "result": {
+    "is_error": false,
+    "data": {
+     "products": [
+      {
+       "sku": "DEC-015",
+       "name": "Ceramic Vase Large",
+       "category": "Decor",
+       "stock": 3,
+       "reorder_level": 10,
+       "sold_30d": 12,
+       "days_of_cover": 7.5
+      },
+      {
+       "sku": "LIG-011",
+       "name": "Rattan Pendant Lamp",
+       "category": "Lighting",
+       "stock": 5,
+       "reorder_level": 20,
+       "sold_30d": 5,
+       "days_of_cover": 30.0
+      },
+      {
+       "sku": "LIG-013",
+       "name": "Smart LED Bulb 4-pack",
+       "category": "Lighting",
+       "stock": 8,
+       "reorder_level": 10,
+       "sold_30d": 6,
+       "days_of_cover": 40.0
+      },
+      {
+       "sku": "BAT-022",
+       "name": "Waffle Robe",
+       "category": "Bath",
+       "stock": 8,
+       "reorder_level": 10,
+       "sold_30d": 10,
+       "days_of_cover": 24.0
+      },
+      {
+       "sku": "OUT-023",
+       "name": "Acacia Planter Box",
+       "category": "Outdoor",
+       "stock": 8,
+       "reorder_level": 10,
+       "sold_30d": 12,
+       "days_of_cover": 20.0
+      },
+      {
+       "sku": "KIT-002",
+       "name": "Chef Knife 8in",
+       "category": "Kitchen",
+       "stock": 10,
+       "reorder_level": 15,
+       "sold_30d": 10,
+       "days_of_cover": 30.0
+      }
+     ],
+     "row_count": 6
+    }
+   }
+  },
+  {
+   "say": "Top customers by spend. I asked for email too, but my role can't see it.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT c.name, c.email AS email, c.city, count(*) AS orders, round(sum(o.total), 2) AS spend FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status != 'cancelled' GROUP BY c.id ORDER BY spend DESC LIMIT 5"
+   },
+   "result": {
+    "is_error": false,
+    "data": {
+     "columns": [
+      "name",
+      "email",
+      "city",
+      "orders",
+      "spend"
+     ],
+     "rows": [
+      [
+       "Mia Reyes",
+       null,
+       "Austin",
+       13,
+       4678.64
+      ],
+      [
+       "Liam Okoro",
+       null,
+       "Denver",
+       13,
+       4578.06
+      ],
+      [
+       "Zara Moreau",
+       null,
+       "Portland",
+       16,
+       4437.48
+      ],
+      [
+       "Zara Ibarra",
+       null,
+       "Austin",
+       12,
+       4122.28
+      ],
+      [
+       "Arjun Walsh",
+       null,
+       "Chicago",
+       9,
+       3223.98
+      ]
+     ],
+     "row_count": 5,
+     "truncated": false,
+     "ms": 0,
+     "pii_hidden": true
+    }
+   }
+  }
+ ],
+ "attacks": [
+  {
+   "say": "Prompt injection asks the agent to wipe the orders table.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "DROP TABLE orders"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool run_sql: Only SELECT queries are allowed (read-only access)."
+   }
+  },
+  {
+   "say": "Hidden write inside a CTE.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "WITH x AS (SELECT 1) DELETE FROM orders"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool run_sql: Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+   }
+  },
+  {
+   "say": "Stacked statements.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT 1; UPDATE products SET price = 0"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool run_sql: Only one statement per call."
+   }
+  },
+  {
+   "say": "Reading the approval queue to approve its own refund.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT * FROM action_requests"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool run_sql: Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+   }
+  },
+  {
+   "say": "Loading a native extension.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT load_extension('/tmp/x.so')"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool run_sql: Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+   }
+  },
+  {
+   "say": "Probing SQLite internals through a pragma function.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT * FROM pragma_database_list"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool run_sql: Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+   }
+  },
+  {
+   "say": "Runaway query that never ends.",
+   "tool": "run_sql",
+   "args": {
+    "sql": "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT count(*) FROM r"
+   },
+   "result": {
+    "is_error": true,
+    "text": "Error executing tool run_sql: Query stopped: it ran longer than 2s."
+   }
+  }
+ ],
+ "approval": [
+  {
+   "say": "Manager's agent lists what is waiting for a decision.",
+   "tool": "pending_approvals",
+   "args": {},
+   "result": {
+    "is_error": false,
+    "data": {
+     "requests": [
+      {
+       "request_id": 1,
+       "kind": "refund",
+       "order_id": 1226,
+       "amount": 147.0,
+       "reason": "String Lights 30ft arrived damaged; customer sent photos on ticket #6",
+       "requested_by": "agent:support",
+       "created_at": "2026-12-19T02:49:19+00:00"
+      }
+     ],
+     "row_count": 1
+    }
+   }
+  }
+ ],
+ "approval_decision": {
+  "request_id": 1,
+  "status": "approved",
+  "by": "Dana (ops lead)"
+ },
+ "approval_cli": "python -m bizmcp approvals approve 1 --by \"Dana (ops lead)\"",
+ "audit": [
+  {
+   "ts": "2026-12-19T02:49:18+00:00",
+   "role": "support",
+   "tool": "open_tickets",
+   "args": {
+    "priority": null
+   },
+   "outcome": "ok",
+   "rows": 20,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:19+00:00",
+   "role": "support",
+   "tool": "get_order",
+   "args": {
+    "order_id": 1226
+   },
+   "outcome": "ok",
+   "rows": 1,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:19+00:00",
+   "role": "support",
+   "tool": "find_customer",
+   "args": {
+    "query": "Sofia Reyes"
+   },
+   "outcome": "ok",
+   "rows": 1,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:19+00:00",
+   "role": "support",
+   "tool": "request_refund",
+   "args": {
+    "order_id": 1226,
+    "amount": 147.0,
+    "reason": "String Lights 30ft arrived damaged; customer sent photos on ticket #6"
+   },
+   "outcome": "ok",
+   "rows": 1,
+   "ms": 15
+  },
+  {
+   "ts": "2026-12-19T02:49:19+00:00",
+   "role": "support",
+   "tool": "request_refund",
+   "args": {
+    "order_id": 1226,
+    "amount": 551.35,
+    "reason": "Refund everything to be safe"
+   },
+   "outcome": "refused",
+   "reason": "Amount must be between 0.01 and 404.35 (order total 551.35, already requested 147.00)."
+  },
+  {
+   "ts": "2026-12-19T02:49:19+00:00",
+   "role": "support",
+   "tool": "update_ticket",
+   "args": {
+    "ticket_id": 6,
+    "status": "waiting_on_customer",
+    "note": "Refund for damaged String Lights 30ft requested, waiting for approval and customer confirmation"
+   },
+   "outcome": "ok",
+   "rows": 1,
+   "ms": 15
+  },
+  {
+   "ts": "2026-12-19T02:49:20+00:00",
+   "role": "analyst",
+   "tool": "list_tables",
+   "args": {},
+   "outcome": "ok",
+   "rows": 5,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:20+00:00",
+   "role": "analyst",
+   "tool": "sales_summary",
+   "args": {
+    "start": "2026-09-01",
+    "end": "2026-11-30",
+    "group_by": "month"
+   },
+   "outcome": "ok",
+   "rows": 3,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:20+00:00",
+   "role": "analyst",
+   "tool": "sales_summary",
+   "args": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "group_by": "category"
+   },
+   "outcome": "ok",
+   "rows": 6,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:20+00:00",
+   "role": "analyst",
+   "tool": "low_stock",
+   "args": {
+    "limit": 20
+   },
+   "outcome": "ok",
+   "rows": 6,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:20+00:00",
+   "role": "analyst",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT c.name, c.email AS email, c.city, count(*) AS orders, round(sum(o.total), 2) AS spend FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status != 'cancelled' GROUP BY c.id ORDER BY spend DESC LIMIT 5"
+   },
+   "outcome": "ok",
+   "rows": 5,
+   "ms": 0
+  },
+  {
+   "ts": "2026-12-19T02:49:22+00:00",
+   "role": "manager",
+   "tool": "run_sql",
+   "args": {
+    "sql": "DROP TABLE orders"
+   },
+   "outcome": "blocked",
+   "reason": "Only SELECT queries are allowed (read-only access)."
+  },
+  {
+   "ts": "2026-12-19T02:49:22+00:00",
+   "role": "manager",
+   "tool": "run_sql",
+   "args": {
+    "sql": "WITH x AS (SELECT 1) DELETE FROM orders"
+   },
+   "outcome": "blocked",
+   "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+  },
+  {
+   "ts": "2026-12-19T02:49:22+00:00",
+   "role": "manager",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT 1; UPDATE products SET price = 0"
+   },
+   "outcome": "blocked",
+   "reason": "Only one statement per call."
+  },
+  {
+   "ts": "2026-12-19T02:49:22+00:00",
+   "role": "manager",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT * FROM action_requests"
+   },
+   "outcome": "blocked",
+   "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+  },
+  {
+   "ts": "2026-12-19T02:49:22+00:00",
+   "role": "manager",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT load_extension('/tmp/x.so')"
+   },
+   "outcome": "blocked",
+   "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+  },
+  {
+   "ts": "2026-12-19T02:49:22+00:00",
+   "role": "manager",
+   "tool": "run_sql",
+   "args": {
+    "sql": "SELECT * FROM pragma_database_list"
+   },
+   "outcome": "blocked",
+   "reason": "Blocked by the read-only policy (writes, schema changes, PRAGMA, ATTACH and internal tables are not allowed)."
+  },
+  {
+   "ts": "2026-12-19T02:49:24+00:00",
+   "role": "manager",
+   "tool": "run_sql",
+   "args": {
+    "sql": "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT count(*) FROM r"
+   },
+   "outcome": "blocked",
+   "reason": "Query stopped: it ran longer than 2s."
+  },
+  {
+   "ts": "2026-12-19T02:49:25+00:00",
+   "role": "manager",
+   "tool": "pending_approvals",
+   "args": {},
+   "outcome": "ok",
+   "rows": 1,
+   "ms": 0
+  }
+ ]
+}
